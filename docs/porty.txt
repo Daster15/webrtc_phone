@@ -1,0 +1,14 @@
+Zakres portów:
+WEB ( przeglądarka ) < - > Serwer WetRTC ( Janus )
+
+TCP 80,443,8089,8088,3478
+8089 - Janus https
+8088 - Janus http
+3478 - Trun Server ( Coturn )
+80,443 - Klient Web ( http, https )
+
+Serwer WetRTC ( Janus ) < - > Media serwer ( Freeswitch )
+UPD/SIP 5060,5080
+UDP/RTP 49152 - 51200
+
+

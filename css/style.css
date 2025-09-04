@@ -1,0 +1,67 @@
+.container {
+    overflow: hidden;
+}
+
+.phone {
+    float: left;
+}
+
+.logDiv {
+    margin-left: 100px;
+    float: left;
+}
+
+.recordings {
+    float: left;
+    margin-left: 100px;
+}
+
+#logBox {
+    background: lightgray;
+    white-space: pre-line;
+    display: block;
+    max-width: 1000px;
+    max-height: 500px;
+    overflow: auto;
+}
+
+.stateDiv {
+    overflow: hidden;
+    margin: 10px;
+}
+
+#stateText {
+    margin-left: 12px;
+    float: left;
+}
+
+#state {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    float: left;
+}
+
+.state-error {
+    background: red;
+}
+
+.state-none {
+    background: gray;
+}
+
+.state-progress {
+    background: orange;
+}
+
+.state-ready {
+    background: green;
+}
+
+#audio-players {
+    display: none;
+}
+
+.btn-div {
+    margin-top: 12px;
+}

@@ -1,0 +1,53 @@
+1. Wstęp:
+- biblioteka działa w oparciu o bibliotekę Janus
+- protokół sygnalizacyjny to SIP
+- biblioteka wspiera tylko połączenia audio (stan: 24.07.2019)
+- biblioteka przechwytuje logi - console.log (właczono - trzeba dopracować ten mechanizm)
+
+2. Publiczne API aplikacji biblioteki:
+2.1 Konstruktor:
+JanusWebphone(config, changeListener) - konstruktor przyjmuje obiekt konfiguracji oraz listener zmiany stanu
+var config = {
+    server: 'dnb-test.vm2',
+    autoanswer: true,
+    janusServer: 'https://acc-janus.vm:8089/janus',
+    port: 5060,
+    localAudioStreamId: 'local-stream-audio',
+    remoteAudioStreamId: 'remote-stream-audio',
+    localVideoStreamId: '',
+    remoteVideoStreamId: '',
+};
+
+ var changeListener = function(state, currentCall) {
+    console.log('[DEMO HTML] changeListener: state=' + state);
+
+    switch (state) {
+        ...
+    }
+}
+
+2.2 register(user, password) - metoda rejestruje użytkownika na serwerze FS po protokole SIP (user : '1000', password : '456Altar')
+2.3 unregister() - metoda wyrejestruje użytkownika
+2.4 call(dest) - metoda dzwoni do wskazanego użytkownika (dest : '1001')
+2.5 hangup() - metoda kończy połączenie
+2.6 answer() - metoda odbiera połączenie
+2.7 destroy - metoda zatrzymuje działanie biblioteki
+2.8 getState - metoda pobiera stan biblioteki
+2.9 sendDTMF(data) - metoda wysyła dtmf
+2.10 getLogBuffer - metoda pobiera logi z bufora
+2.11 setAutoAnswer - ustawia autoanswer
+2.12 setMicrophoneEnable - przelacza stan mikrofonu
+
+3. Stany iblioteki;
+UNINITIALIZED: 'uninitialized' – nie zainicjalizowana
+INITIALIZING: 'initializing' - w trakcie inicjalizacji
+INICIALIZED: 'initialized' - zainicjalizowana
+REGISTERING: 'registering' - w trakcie rejestracji SIP
+REGISTERED: 'registered' - zarejestrowany użytkownik na SIP
+REGISTER_FAILED: 'register-failed' - błąd rejestracji
+UNREGISTER: 'unregister' - niezarejestrowany
+INCOMING: 'incoming' - przychodzi połączenie
+CALL: 'call' - w trakcie połączenia
+CALLING: 'calling' - w trackie wydzwaniania
+READY: 'ready' - zarejestrowany, gotowy do odbierania połączeń
+ERROR: 'error' - błąd wewnętrzny

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="author" content="altar - Wieczorek Lukasz">
+    <title>Janus WebPhone - Demo</title>
+    <link href="css/style.css" rel="stylesheet" type="text/css" />
+</head>
+
+<body>
+    <div class="container">
+        <div class="phone">
+            <h1>Janus WebPhone - Demo</h1>
+            <div class="stateDiv">
+                <div id="state" class="state-none"></div>
+                <div id="stateText"></div>
+            </div>
+            <div>
+                <input id='janus' value="https://acc-devel8-srv/janus" placeholder="Janus">
+            </div>
+            <div>
+                <input id='sipServer' value="sip.tb" placeholder="SIP Server">
+            </div>
+            <div>
+                <input id='turn' value="turn:192.168.2.82:3478?transport=tcp" placeholder="TURN">
+            </div>
+            <div>
+                <input id='autoanswer' value="FALSE" placeholder="Autoanswer">
+            </div>
+            <div>
+                <input id='sipPort' value="5060" placeholder="SIP Port">
+                <button id='init' onclick="init()">Init</button>
+            </div>
+            <div>
+                <input id='from' value="10005" placeholder="User">
+            </div>
+            <div>
+                <input id='pass' value="10005" placeholder="Password">
+                <button id='register' onclick="register()">Zarejestruj</button>
+            </div>
+            <div>
+                <input id='destination' value="1474" placeholder="Destination">
+                <button id='call' onclick="call()">Zadzwoń</button>
+            </div>
+            <div class="btn-div">
+                <button id='answer' onclick="answer()">Odbierz</button>
+                <button id='hangup' onclick="hangup()">Rozłącz</button>
+                <button id='hangup' onclick="mute()">Mute</button>
+                <button id='dtmf' onclick="sendDTMF()">DTMF</button>
+            </div>
+            <div id="audio-players">
+                <h2>Local Stream</h2>
+                <audio id="local-stream-audio" controls></audio>
+                <h2>Remote Stream</h2>
+                <audio id="remote-stream-audio" controls></audio>
+            </div>
+        </div>
+        <div class="recordings">
+            <h1>Nagrania</h1>
+            <div>
+                <label for="miusic">Wybierz nagranie</label>
+                <select name="miusic" id="miusic">
+                    <option value="Bg_miusic.mp3">Bg_miusic.mp3</option>
+                    <option value="Micronesia.ogg">Micronesia.ogg</option>
+                    <option value="Hidden_Tribe.ogg">Hidden_Tribe.ogg</option>
+                    <option value="obama.mp3">Obama.mp3</option>
+                </select>
+            </div>
+            <div>
+                <button id="paly" onclick="play()">PLAY MUSIC</button>
+                <button id="paly" onclick="pauseClick()">PAUSE/RESUME</button>
+                <button id="stop" onclick="stop()">STOP</button>
+            </div>
+        </div>
+        <div class="logDiv">
+            <h1>Logi</h1>
+            <button onclick="getLog()">Pokaz logi</button>
+            <div>
+                <code id="logBox"></code>
+            </div>
+        </div>
+    </div>
+    <script type="text/javascript" src="scripts/lib/adapter.js"></script>
+    <script type="text/javascript" crossorigin="use-credentials" src="scripts/lib/kuba.js"></script>
+    <script type="text/javascript" src="scripts/recordingPlayer.js"></script>
+    <script type="text/javascript" src="scripts/al_webphone_JanusWebphone.js"></script>
+
+    <script>
+        console.log('[DEMO HTML] Start');
+        var webphone = null;
+        var recordingPlayer = null;
+
+        document.getElementById("state").className = "state-none";
+        document.getElementById("init").disabled = false;
+        document.getElementById("register").disabled = true;
+        document.getElementById("call").disabled = true;
+        document.getElementById("answer").disabled = true;
+        document.getElementById("hangup").disabled = true;
+
+        var changeListener = function(state, currentCall) {
+
+            console.log('[DEMO HTML] changeListener: state=' + state);
+            //console.log('[DEMO HTML] changeListener: state=' + JSON.stringify(currentCall));
+
+            document.getElementById("stateText").innerHTML = state;
+
+            switch (state) {
+                case 'uninitialized':
+                    console.log('[DEMO HTML] uninitialized');
+                    break;
+                case 'initializing':
+                    console.log('[DEMO HTML] initializing');
+                    document.getElementById("state").className = "state-progress";
+                    break;
+                case 'initialized':
+                    console.log('[DEMO HTML] initialized');
+                    document.getElementById("state").className = "state-ready";
+                    document.getElementById("register").disabled = false;
+                    document.getElementById("init").disabled = true;
+                    break;
+                case 'registering':
+                    console.log('[DEMO HTML] registering');
+                    document.getElementById("state").className = "state-progress";
+                    document.getElementById("register").disabled = true;
+                    break;
+                case 'registered':
+                    console.log('[DEMO HTML] registered');
+                    document.getElementById("state").className = "state-ready";
+                    document.getElementById("register").disabled = true;
+                    document.getElementById("call").disabled = false;
+                    break;
+                case 'register-failed':
+                    console.log('[DEMO HTML] register-failed');
+                    document.getElementById("state").className = "state-error";
+                    document.getElementById("register").disabled = false;
+                    break;
+                case 'incoming':
+                    console.log('[DEMO HTML] incoming');
+                    document.getElementById("call").disabled = true;
+                    document.getElementById("answer").disabled = false;
+                    document.getElementById("hangup").disabled = false;
+					getCaller();
+                    break;
+                case 'call':
+                    console.log('[DEMO HTML] call');
+                    document.getElementById("call").disabled = true;
+                    document.getElementById("answer").disabled = true;
+                    document.getElementById("hangup").disabled = false;
+                    break;
+                case 'error':
+                    console.log('[DEMO HTML] error');
+                    document.getElementById("state").className = "state-error";
+                    break;
+                case 'ready':
+                    console.log('[DEMO HTML] ready');
+                    document.getElementById("state").className = "state-ready";
+                    document.getElementById("register").disabled = true;
+                    document.getElementById("call").disabled = false;
+                    document.getElementById("answer").disabled = true;
+                    document.getElementById("hangup").disabled = true;
+                    break;
+                default:
+                    console.log('[DEMO HTML] not supported state!');
+            }
+        }
+
+        var playerChangeListener = function(state, extraPram) {
+            console.log('changeListener: state=' + state);
+
+            switch (state) {
+                case 'downloading':
+                    break;
+                case 'downloaded':
+                    break;
+                case 'downloaded_error':
+                    break;
+                case 'playing':
+                    console.log(extraPram);
+                    if (webphone)
+                        webphone.playRecording(extraPram);
+                    break;
+                case 'paused':
+                    if (webphone)
+                        webphone.switchToMic();
+                    break;
+                case 'ended':
+                    if (webphone)
+                        webphone.switchToMic();
+                    break;
+                case 'error':
+                    if (webphone)
+                        webphone.switchToMic();
+                    break;
+                default:
+                    console.log('[DEMO HTML] not supported state!');
+            }
+        };
+
+        function init() {
+            console.log('init()');
+
+            let sipServer = document.getElementById("sipServer").value;
+            let turn = document.getElementById("turn").value;
+            let sipPort = document.getElementById("sipPort").value;
+            let janusServer = document.getElementById("janus").value;
+            let autoanswer = document.getElementById("autoanswer").value === "TRUE";
+
+            var config = {
+                server: sipServer,
+                autoanswer: autoanswer,
+                janusServer: janusServer,
+                port: sipPort,
+                localAudioStreamId: 'local-stream-audio',
+                remoteAudioStreamId: 'remote-stream-audio',
+                localVideoStreamId: '',
+                remoteVideoStreamId: '',
+                ringingSoundPath: 'sounds/incoming.mp3',
+                logCatcher: false,
+                agentDescription: 'Agent/Session',
+                iceServers: [{
+                    urls: turn,
+                    username: "test",
+                    credential: "test"
+                }]
+            };
+
+            webphone = new altar.webaphone.JanusWebphone(config, changeListener);
+            recordingPlayer = new altar.webaphone.RecordingPlayer(playerChangeListener);
+        }
+
+        function register() {
+            let from = document.getElementById("from").value
+            let pass = document.getElementById("pass").value
+            webphone.register(from, pass);
+        }
+
+        function call() {
+            let destination = document.getElementById("destination").value
+            webphone.call(destination);
+        }
+
+        function answer() {
+            webphone.answer();
+        }
+
+        function hangup() {
+            webphone.hangup();
+        }
+
+        function mute() {
+            webphone.setMicrophoneEnable();
+        }
+
+        function sendDTMF() {
+            webphone.sendDTMF('1');
+        }
+
+        function getLog() {
+            let logBuffer = webphone.getLogBuffer();
+            document.getElementById("logBox").innerHTML = '';
+            document.getElementById("logBox").innerHTML = logBuffer.getLog();
+        }
+
+        function play() {
+            console.log('play()');
+
+            let miusic = document.getElementById('miusic').value;
+            let miusicPath = 'sounds/' + miusic
+
+            recordingPlayer.play(miusicPath);
+        }
+
+        function pauseClick() {
+            console.log('pauseClick()');
+
+            recordingPlayer.pauseResume();
+        }
+		
+		function getCaller() {
+		   let caller = webphone.getCallerNumber();
+		   console.log('client @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@' + caller)  
+		   alert(caller);
+		}
+
+        function stop() {
+            console.log('stop()');
+
+            recordingPlayer.stop();
+        }
+    </script>
+</body>
+
+</html>

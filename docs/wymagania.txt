@@ -1,0 +1,6 @@
+Minimalne wymagania ( WebRTC Server Janus + Trun Server )
+
+2 GB RAM
+2-ątki procesora ( nie koniecznie na wyłączność ) ( min 2 GHz na procesor )
+20 Gb przestrzeni dyskowej
+
